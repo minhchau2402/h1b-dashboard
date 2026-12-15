@@ -348,8 +348,6 @@
         </div>
       </div>
 
-      <div id="year-pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1"></div>
-
       <!-- SPLIT SIDE-BY-SIDE MAPS -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div class="min-w-0 bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 sm:p-4 space-y-2.5">
@@ -2700,7 +2698,6 @@ const MACHINES = [
       selectedYearB = String(yr);
       selectedYear = selectedYearB;
       document.getElementById("year-b-select").value = selectedYearB;
-      renderYearPills();
       renderUSMap();
       renderStateBarChart();
     }
@@ -2711,7 +2708,6 @@ const MACHINES = [
       selectedYear = selectedYearB;
       document.getElementById("year-a-select").value = selectedYearA;
       document.getElementById("year-b-select").value = selectedYearB;
-      renderYearPills();
       renderUSMap();
       renderStateBarChart();
     }
@@ -2730,23 +2726,6 @@ const MACHINES = [
           : "px-2.5 py-1 rounded-md font-bold cursor-pointer text-[var(--muted-foreground)]";
       });
       renderUSMap();
-    }
-
-    function renderYearPills() {
-      const presets = [
-        { label: "2016 vs 2026 (11-Yr Shift)", a: "2016", b: "2026" },
-        { label: "2016 vs 2020", a: "2016", b: "2020" },
-        { label: "2020 vs 2026", a: "2020", b: "2026" },
-        { label: "2024 vs 2025", a: "2024", b: "2025" },
-        { label: "2025 vs 2026 (YoY)", a: "2025", b: "2026" },
-        { label: "2016 vs All 11 Yrs", a: "2016", b: "ALL" }
-      ];
-      document.getElementById("year-pills").innerHTML = presets.map(p => {
-        const active = selectedYearA === p.a && selectedYearB === p.b;
-        return `<button onclick="setYearPair('${p.a}', '${p.b}')" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer border ${
-          active ? 'bg-[var(--chart-1)] text-[var(--primary-foreground)] border-[var(--chart-1)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]'
-        }">${p.label}</button>`;
-      }).join("");
     }
 
     function makeCardByKind(kind, forceSSR = false) {
@@ -4073,7 +4052,6 @@ const MACHINES = [
     });
 
     renderGachaMachines();
-    renderYearPills();
     updateOverviewStatsWithoutAnim();
     renderTenYearChart();
     renderUSMap();
