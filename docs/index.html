@@ -2025,6 +2025,84 @@ const MACHINES = [
       return "var(--map-warm)";
     }
 
+    function buildCitySignsSVG(entries, zScale, { onEnterAttr, onClickAttr = null, selectedKey = "" }) {
+      if (!entries.length) return "";
+      const maxVal = Math.max(...entries.map(e => e.val), 1);
+      const fontSize = Math.max(2.3, 8.8 * zScale);
+      const padX = fontSize * 0.42;
+      const padY = fontSize * 0.24;
+      const boxH = fontSize + padY * 2;
+      const placedBoxes = [];
+      let out = "";
+
+      entries.forEach((it, idx) => {
+        if (!it.pt) return;
+        const [cx, cy] = it.pt;
+        const r = Math.max(2.1, (4.2 + 5.6 * Math.sqrt(it.val / maxVal)) * zScale);
+        const pinColor = idx === 0 ? "var(--primary)" : (idx < 3 ? "var(--warning)" : "var(--foreground)");
+        const isSel = selectedKey && it.key === selectedKey;
+        const winP = it.tot ? ((it.app / it.tot) * 100).toFixed(1) : "0.0";
+        const shortCity = it.shortName;
+        const valFmt = it.val >= 1000 ? `${(it.val / 1000).toFixed(1)}k` : String(it.val);
+        const signText = `${shortCity} (${valFmt})`;
+        const textW = signText.length * fontSize * 0.56;
+        const boxW = textW + padX * 2;
+
+        const gap = r + 3.0 * zScale;
+        const candidates = [
+          { cx: cx + gap + boxW / 2, cy: cy },
+          { cx: cx - gap - boxW / 2, cy: cy },
+          { cx: cx, cy: cy - gap - boxH / 2 },
+          { cx: cx, cy: cy + gap + boxH / 2 },
+          { cx: cx + gap * 0.8 + boxW / 2, cy: cy - gap * 0.7 },
+          { cx: cx + gap * 0.8 + boxW / 2, cy: cy + gap * 0.7 }
+        ];
+
+        let chosen = null;
+        for (const cand of candidates) {
+          const x1 = cand.cx - boxW / 2;
+          const y1 = cand.cy - boxH / 2;
+          const x2 = x1 + boxW;
+          const y2 = y1 + boxH;
+          const overlaps = placedBoxes.some(b => x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1);
+          if (!overlaps) {
+            chosen = { x1, y1, tx: cand.cx, ty: cand.cy };
+            placedBoxes.push({ x1: x1 - 1.2 * zScale, y1: y1 - 1.2 * zScale, x2: x2 + 1.2 * zScale, y2: y2 + 1.2 * zScale });
+            break;
+          }
+        }
+        if (!chosen && idx < 2) {
+          const fallback = candidates[idx % candidates.length];
+          chosen = { x1: fallback.cx - boxW / 2, y1: fallback.cy - boxH / 2, tx: fallback.cx, ty: fallback.cy };
+        }
+
+        const enterAttr = onEnterAttr(it, idx);
+        const clickAttr = onClickAttr ? onClickAttr(it, idx) : "";
+        const pillHtml = chosen ? `
+          <rect x="${chosen.x1.toFixed(2)}" y="${chosen.y1.toFixed(2)}" width="${boxW.toFixed(2)}" height="${boxH.toFixed(2)}"
+            rx="${(2.6 * zScale).toFixed(2)}" fill="var(--card)" fill-opacity="0.94"
+            stroke="${isSel || idx === 0 ? pinColor : 'var(--card-border)'}" stroke-width="${isSel || idx === 0 ? 1.2 : 0.8}" vector-effect="non-scaling-stroke" pointer-events="none" />
+          <text x="${chosen.tx.toFixed(2)}" y="${chosen.ty.toFixed(2)}" text-anchor="middle" dominant-baseline="middle"
+            font-size="${fontSize.toFixed(2)}" font-weight="800" fill="var(--map-ink)" pointer-events="none">${signText}</text>
+        ` : "";
+
+        out += `
+          <g class="cursor-pointer" ${clickAttr} ${enterAttr}>
+            ${idx === 0 || isSel ? `<circle cx="${cx}" cy="${cy}" r="${(r * 1.48).toFixed(2)}" fill="none" stroke="${pinColor}" stroke-width="1.6" opacity="0.6" vector-effect="non-scaling-stroke" />` : ''}
+            <circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}"
+              fill="${pinColor}" fill-opacity="0.95"
+              stroke="${isSel ? 'var(--foreground)' : 'var(--card)'}" stroke-width="${isSel ? 2.2 : 1.5}" vector-effect="non-scaling-stroke">
+              <title>#${idx + 1} ${it.titleLabel}: ${it.tot.toLocaleString()} filings (${winP}% Win)</title>
+            </circle>
+            <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+              font-size="${(Math.max(1.9, r * 1.1)).toFixed(2)}" font-weight="900" fill="var(--card)" pointer-events="none">${idx + 1}</text>
+            ${pillHtml}
+          </g>
+        `;
+      });
+      return out;
+    }
+
     function buildMapSVG(side, yr, stats, baseMap, sharedMax, colorMode) {
       let paths = "";
       let labels = "";
@@ -2055,17 +2133,19 @@ const MACHINES = [
           else if (s.total > 0) { fill = "color-mix(in srgb, var(--map-warm) 55%, var(--card))"; }
         }
 
-        // When user clicks/filters a state, color that state on Map B to indicate its change over the filtered years
+        // When user clicks/filters a state, color that state on Map B with a clear soft tint so city signs pop
         if (isSel && mapZoomState) {
           if (side === "B") {
-            fill = pctDiff >= 5 ? "var(--map-cool)" : (pctDiff <= -5 ? "var(--map-warm)" : "var(--map-mid)");
+            const baseStateColor = pctDiff >= 5 ? "var(--map-cool)" : (pctDiff <= -5 ? "var(--map-warm)" : "var(--map-mid)");
+            fill = `color-mix(in srgb, ${baseStateColor} 58%, var(--card))`;
             labelColor = "var(--map-ink)";
           } else {
-            fill = "var(--map-mid)";
+            fill = "color-mix(in srgb, var(--map-mid) 48%, var(--card))";
             labelColor = "var(--map-ink)";
           }
         }
 
+        const isDimmedNeighbor = Boolean(mapZoomState && !isSel);
         const diffSign = diff >= 0 ? "+" : "";
         const titleExtra = side === "B"
           ? ` (${diffSign}${diff.toLocaleString()} / ${diffSign}${pctDiff.toFixed(1)}% vs ${formatYrLabel(selectedYearA)})`
@@ -2076,20 +2156,21 @@ const MACHINES = [
             class="state-path cursor-pointer"
             vector-effect="non-scaling-stroke"
             fill="${fill}"
+            fill-opacity="${isDimmedNeighbor ? '0.24' : '1'}"
             stroke="${isSel ? 'var(--map-ink)' : 'var(--border)'}"
-            stroke-width="${isSel ? 2.6 : 0.9}"
+            stroke-opacity="${isDimmedNeighbor ? '0.38' : '1'}"
+            stroke-width="${isSel ? 2.4 : 0.9}"
             onclick="selectState('${s.code}')"
-            onmouseenter="hoverState('${side}', '${s.code}', '${s.name}', ${s.total}, ${s.approvals}, ${s.denials}, ${base.total})"
           >
             <title>${s.name} (${s.code}): ${s.total.toLocaleString()} applications · ${winPct.toFixed(1)}% Win${titleExtra}</title>
           </path>
         `;
 
-        if (mapZoomState || !SMALL_NE.has(s.code)) {
+        if ((isSel && mapZoomState) || (!mapZoomState && !SMALL_NE.has(s.code))) {
           const codeTxt = (isSel && mapZoomState && side === "B")
             ? `${s.code} ${diffSign}${pctDiff.toFixed(0)}%`
             : s.code;
-          const lblOpacity = (isSel && mapZoomState) ? '0.28' : '1';
+          const lblOpacity = (isSel && mapZoomState) ? '0.18' : '1';
           labels += `
             <text x="${s.cx}" y="${s.cy}" text-anchor="middle" dominant-baseline="middle"
               font-size="${labelSize}" font-weight="800" fill="${labelColor}" opacity="${lblOpacity}" pointer-events="none">${codeTxt}</text>
@@ -2100,55 +2181,23 @@ const MACHINES = [
       let hotspotPins = "";
       if (mapZoomState && STATE_HOTSPOTS[mapZoomState] && STATE_HOTSPOTS[mapZoomState][yr]) {
         const hsList = STATE_HOTSPOTS[mapZoomState][yr];
-        const maxHotTot = Math.max(...hsList.map(h => h[1]), 1);
         const zScale = targetVB[2] / FULL_VIEWBOX[2];
-        const hFont = Math.max(2.0, 9.0 * zScale);
 
-        const hsA = (STATE_HOTSPOTS[mapZoomState] && STATE_HOTSPOTS[mapZoomState][selectedYearA]) || [];
-        const hsMapA = Object.fromEntries(hsA.map(([c, t]) => [c, t]));
-
-        hsList.forEach(([city, tot, app], idx) => {
-          const pt = HOTSPOT_COORDS[`${city}, ${mapZoomState}`];
-          if (!pt) return;
-          const hr = Math.max(1.4, (3.8 + 5.2 * Math.sqrt(tot / maxHotTot)) * zScale);
-          const winP = tot ? ((app / tot) * 100).toFixed(1) : "0.0";
-          const prevTot = hsMapA[city] != null ? hsMapA[city] : null;
-          hotspotPins += `
-            <g class="cursor-pointer" onmouseenter="hoverState('${side}', '${mapZoomState}', '${city}', ${tot}, ${app}, ${tot - app}, ${prevTot})">
-              <circle cx="${pt[0]}" cy="${pt[1]}" r="${hr.toFixed(2)}"
-                fill="var(--foreground)" fill-opacity="0.88" stroke="var(--card)" stroke-width="1.3" vector-effect="non-scaling-stroke">
-                <title>#${idx + 1} ${city}, ${mapZoomState} (${formatYrLabel(yr)}): ${tot.toLocaleString()} apps · ${winP}% Win</title>
-              </circle>
-              <text x="${pt[0]}" y="${pt[1]}" text-anchor="middle" dominant-baseline="middle"
-                font-size="${(hFont * 0.72).toFixed(2)}" font-weight="800" fill="var(--card)" pointer-events="none">${idx + 1}</text>
-              <text x="${(pt[0] + hr + 2 * zScale).toFixed(2)}" y="${pt[1]}" dominant-baseline="middle"
-                font-size="${hFont.toFixed(2)}" font-weight="700" fill="var(--map-ink)"
-                paint-order="stroke" stroke="var(--card)" stroke-width="${(2.6 * zScale).toFixed(2)}" stroke-linejoin="round" pointer-events="none">${city}</text>
-            </g>
-          `;
+        const signEntries = hsList.map(([city, tot, app]) => ({
+          key: city,
+          shortName: city,
+          titleLabel: `${city}, ${mapZoomState} (${formatYrLabel(yr)})`,
+          val: tot,
+          tot,
+          app,
+          pt: HOTSPOT_COORDS[`${city}, ${mapZoomState}`]
+        }));
+        hotspotPins = buildCitySignsSVG(signEntries, zScale, {
+          onEnterAttr: () => ""
         });
       }
 
-      const defaultMsg = side === "A"
-        ? `Base Year · Click a state to zoom & color change`
-        : (mapZoomState
-            ? (() => {
-                const stB = stats.find(x => x.code === selectedState) || { total: 0 };
-                const stA = baseMap[selectedState] || { total: 0 };
-                const d = stB.total - stA.total;
-                const p = stA.total > 0 ? (d / stA.total) * 100 : (stB.total > 0 ? 100 : 0);
-                const sg = d >= 0 ? "+" : "";
-                const cVar = p >= 5 ? "var(--map-cool)" : (p <= -5 ? "var(--map-warm)" : "var(--map-mid)");
-                const tag = p >= 5 ? "Growth" : (p <= -5 ? "Drop" : "Steady");
-                return `<strong>${selectedState} Change:</strong> ${sg}${d.toLocaleString()} (${sg}${p.toFixed(1)}%) · <span class="inline-block w-2.5 h-2.5 rounded-full align-middle" style="background:${cVar}"></span> ${tag}`;
-              })()
-            : `Compare Year · Click any state to see ${formatYrLabel(selectedYearA)} → ${formatYrLabel(yr)} change`);
-
       return `
-        <div id="map-hover-pill-${side}" class="mb-2 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs flex items-center justify-between gap-2 min-w-0">
-          <span class="truncate">${defaultMsg}</span>
-          <span class="font-bold shrink-0" style="color: var(--map-cool)">${formatYrLabel(yr)}</span>
-        </div>
         <svg id="us-map-svg-${side}" viewBox="${currentViewBox.map(n => n.toFixed(2)).join(' ')}" class="w-full h-auto block" role="img" aria-label="United States H-1B map ${formatYrLabel(yr)}">
           <rect x="42" y="458" width="142" height="92" rx="10" fill="none" stroke="var(--card-border)" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" />
           <rect x="224" y="476" width="96" height="74" rx="10" fill="none" stroke="var(--card-border)" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" />
@@ -2200,11 +2249,17 @@ const MACHINES = [
           <span class="px-2 py-0.5 rounded font-bold" style="background:var(--map-cool); color:var(--map-ink)">97%+</span>
         `;
       } else if (mapColorMode === "change" || mapZoomState) {
+        const cityLeg = mapZoomState
+          ? `<span class="inline-flex items-center gap-1 ml-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--primary)"></span> #1 City</span>
+             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--warning)"></span> #2–3</span>
+             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block bg-[var(--foreground)]"></span> #4–10</span>`
+          : "";
         legendEl.innerHTML = `
           <span>Change Palette:</span>
           <span class="px-2 py-0.5 rounded font-bold" style="background:var(--map-warm); color:var(--map-ink)">Drop (-5%+)</span>
           <span class="px-2 py-0.5 rounded font-bold" style="background:var(--map-mid); color:var(--map-ink)">Steady (±5%)</span>
           <span class="px-2 py-0.5 rounded font-bold" style="background:var(--map-cool); color:var(--map-ink)">Growth (+5%+)</span>
+          ${cityLeg}
         `;
       } else {
         legendEl.innerHTML = `
@@ -2253,22 +2308,6 @@ const MACHINES = [
       }).join("");
 
       renderStateDetail();
-    }
-
-    function hoverState(side, code, name, tot, app, den, baseTot) {
-      const winPct = tot ? ((app / tot) * 100).toFixed(1) : "0.0";
-      let deltaBadge = `<span class="font-bold" style="color:var(--map-cool)">${winPct}% Win</span>`;
-      if (side === "B" && baseTot !== null) {
-        const diff = tot - baseTot;
-        const pct = baseTot > 0 ? ((diff / baseTot) * 100).toFixed(1) : "0.0";
-        const sign = diff >= 0 ? "+" : "";
-        const col = diff >= 0 ? "var(--map-cool)" : "var(--map-warm)";
-        deltaBadge = `<span class="font-bold tabular-nums" style="color:${col}">${sign}${diff.toLocaleString()} (${sign}${pct}%)</span>`;
-      }
-      document.getElementById(`map-hover-pill-${side}`).innerHTML = `
-        <span><strong>${name} (${code}):</strong> ${tot.toLocaleString()} apps (${app.toLocaleString()} win)</span>
-        ${deltaBadge}
-      `;
     }
 
     const LINE_COLORS = ["var(--chart-1)", "var(--link)", "var(--error)"];
@@ -3410,62 +3449,20 @@ const MACHINES = [
 
         // Hotspot city signs inside the zoomed-in state
         if (isZoomed && cityItems.length && typeof HOTSPOT_COORDS !== "undefined") {
-          const maxCityVal = Math.max(...cityItems.map(it => isAppOnly ? it.app : it.tot), 1);
-          const fontSize = Math.max(2.3, 8.6 * zScale);
-          const placedBoxes = [];
-
-          cityItems.forEach((it, idx) => {
-            const pt = HOTSPOT_COORDS[it.label];
-            if (!pt) return;
-            const [cx, cy] = pt;
-            const metricVal = isAppOnly ? it.app : it.tot;
-            const r = Math.max(2.0, (4.0 + 5.6 * Math.sqrt(metricVal / maxCityVal)) * zScale);
-            const pinColor = idx === 0 ? "var(--primary)" : (idx < 3 ? "var(--chart-2)" : "var(--foreground)");
-            const isCitySel = profHotspotCity === it.key;
-            const winP = it.tot ? ((it.app / it.tot) * 100).toFixed(1) : "0.0";
-            const safeCityKey = it.key.replace(/'/g, "\\'");
-            const shortCity = it.label.split(",")[0];
-            const valFmt = metricVal >= 1000 ? `${(metricVal / 1000).toFixed(1)}k` : String(metricVal);
-            const signText = `${shortCity} (${valFmt})`;
-            const estW = signText.length * fontSize * 0.56;
-            const estH = fontSize * 1.25;
-
-            // Try candidate label positions (right, left, above, below) to prevent sign overlap
-            const candidates = [
-              { x: cx + r + 2.5 * zScale, y: cy, anchor: "start" },
-              { x: cx - r - 2.5 * zScale, y: cy, anchor: "end" },
-              { x: cx, y: cy - r - 3.5 * zScale, anchor: "middle" },
-              { x: cx, y: cy + r + fontSize + 1.5 * zScale, anchor: "middle" }
-            ];
-            let chosen = idx < 3 ? candidates[0] : null;
-            for (const cand of candidates) {
-              const bx = cand.anchor === "start" ? cand.x : (cand.anchor === "end" ? cand.x - estW : cand.x - estW / 2);
-              const by = cand.y - estH / 2;
-              const overlaps = placedBoxes.some(b => bx < b.x2 && (bx + estW) > b.x1 && by < b.y2 && (by + estH) > b.y1);
-              if (!overlaps) {
-                chosen = cand;
-                placedBoxes.push({ x1: bx, y1: by, x2: bx + estW, y2: by + estH });
-                break;
-              }
-            }
-
-            citySigns += `
-              <g class="cursor-pointer"
-                 onclick="selectProfCitySign('${safeCityKey}')"
-                 onmouseenter="hoverProfCitySign(${idx + 1}, '${safeCityKey}', ${metricVal}, ${it.tot}, ${it.app}, ${cityShareDenom})">
-                ${idx === 0 || isCitySel ? `<circle cx="${cx}" cy="${cy}" r="${(r * 1.48).toFixed(2)}" fill="none" stroke="${pinColor}" stroke-width="1.5" opacity="0.55" vector-effect="non-scaling-stroke" />` : ''}
-                <circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}"
-                  fill="${pinColor}" fill-opacity="0.94"
-                  stroke="${isCitySel ? 'var(--foreground)' : 'var(--card)'}" stroke-width="${isCitySel ? 2.2 : 1.4}" vector-effect="non-scaling-stroke">
-                  <title>#${idx + 1} ${it.label}: ${metricVal.toLocaleString()} filings (${winP}% Win)</title>
-                </circle>
-                <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
-                  font-size="${(Math.max(1.8, r * 1.08)).toFixed(2)}" font-weight="900" fill="var(--card)" pointer-events="none">${idx + 1}</text>
-                ${chosen ? `<text x="${chosen.x.toFixed(2)}" y="${chosen.y.toFixed(2)}" text-anchor="${chosen.anchor}" dominant-baseline="middle"
-                  font-size="${fontSize.toFixed(2)}" font-weight="800" fill="var(--map-ink)"
-                  paint-order="stroke" stroke="var(--card)" stroke-width="${(2.8 * zScale).toFixed(2)}" stroke-linejoin="round" pointer-events="none">${signText}</text>` : ''}
-              </g>
-            `;
+          const signEntries = cityItems.map(it => ({
+            key: it.key,
+            shortName: it.label.split(",")[0],
+            titleLabel: it.label,
+            val: isAppOnly ? it.app : it.tot,
+            tot: it.tot,
+            app: it.app,
+            safeKey: it.key.replace(/'/g, "\\'"),
+            pt: HOTSPOT_COORDS[it.label]
+          }));
+          citySigns = buildCitySignsSVG(signEntries, zScale, {
+            selectedKey: profHotspotCity,
+            onClickAttr: it => `onclick="selectProfCitySign('${it.safeKey}')"`,
+            onEnterAttr: (it, idx) => `onmouseenter="hoverProfCitySign(${idx + 1}, '${it.safeKey}', ${it.val}, ${it.tot}, ${it.app}, ${cityShareDenom})"`
           });
         }
 
