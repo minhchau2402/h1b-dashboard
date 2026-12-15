@@ -394,20 +394,20 @@
             <div class="text-xs font-bold" style="color: var(--chart-2)">CITIES · ZOOMABLE GEOGRAPHY MAP</div>
             <h3 class="text-base sm:text-lg font-extrabold">US Cities Geography Map &amp; City Filter</h3>
             <p class="text-xs text-[var(--muted-foreground)]">
-              Scroll, drag, or click Top 10 pins on the map, or search any of the 11,626 dataset cities to zoom to its state and filter the Professions Pie Chart below.
+              Scroll, drag, double-click, or click pins on the map — or search any of the 11,936 dataset cities to zoom right to its location and filter the Professions Pie Chart below.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
             <div class="relative min-w-[230px] sm:min-w-[260px]">
               <input id="city-select" type="text" autocomplete="off"
-                placeholder="Search any of 11,626 cities (e.g. AUSTIN, TX)..."
+                placeholder="Search any of 11,936 cities (e.g. AUSTIN, TX)..."
                 class="w-full px-3 py-1.5 rounded-lg bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] font-semibold text-xs focus:outline-none focus:border-[var(--chart-2)]" />
               <div id="city-select-dropdown" class="hidden absolute right-0 left-0 mt-1 max-h-72 overflow-y-auto rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg z-40 p-1 space-y-0.5"></div>
             </div>
-            <button onclick="resetCityMapZoom()" class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            <button type="button" onclick="resetCityMapZoom()" class="px-2.5 py-1.5 rounded-lg font-bold cursor-pointer bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
               ↺ Full US View
             </button>
-            <button onclick="setCity('ALL', false)" class="px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            <button type="button" onclick="setCity('ALL', false)" class="px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
               Reset
             </button>
           </div>
@@ -416,13 +416,13 @@
         <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 sm:p-4 space-y-2.5 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div id="city-map-hover" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs flex items-center justify-between gap-2">
-              <span class="truncate">Scroll to zoom · Drag to pan · Click any city bubble</span>
+              <span class="truncate">Scroll or double-click to zoom · Drag to pan · Click any city bubble</span>
               <span class="font-bold shrink-0" style="color:var(--chart-2)">Top 10 Pins</span>
             </div>
             <div class="inline-flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-lg p-0.5 text-xs shrink-0">
-              <button onclick="zoomCityMap(0.68)" class="px-2 py-1 rounded font-extrabold cursor-pointer hover:bg-[var(--secondary)]" title="Zoom in">+</button>
-              <button onclick="zoomCityMap(1.45)" class="px-2 py-1 rounded font-extrabold cursor-pointer hover:bg-[var(--secondary)]" title="Zoom out">−</button>
-              <button onclick="resetCityMapZoom()" class="px-2 py-1 rounded font-bold cursor-pointer hover:bg-[var(--secondary)]" title="Reset zoom">↺</button>
+              <button type="button" onclick="zoomCityMap(0.68)" class="px-2 py-1 rounded font-extrabold cursor-pointer hover:bg-[var(--secondary)]" title="Zoom in">+</button>
+              <button type="button" onclick="zoomCityMap(1.45)" class="px-2 py-1 rounded font-extrabold cursor-pointer hover:bg-[var(--secondary)]" title="Zoom out">−</button>
+              <button type="button" onclick="resetCityMapZoom()" class="px-2 py-1 rounded font-bold cursor-pointer hover:bg-[var(--secondary)]" title="Reset zoom">↺</button>
               <span id="city-zoom-badge" class="px-1.5 font-mono text-[var(--muted-foreground)] tabular-nums">1.0x</span>
             </div>
           </div>
@@ -1294,16 +1294,40 @@ const MACHINES = [
     };
 
     let cityViewBox = [...FULL_VIEWBOX];
+    let cityTargetViewBox = [...FULL_VIEWBOX];
     let cityZoomAnim = null;
     let cityDragState = null;
     let citySuppressClick = false;
+    const cityTouchPointers = new Map();
+    let cityPinchStart = null;
+
+    const escapeHtml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    function getCityPinCoord(cityKey) {
+      if (!cityKey || cityKey === "ALL" || cityKey === "ALL_CITIES") return null;
+      if (CITY_COORDS[cityKey]) return CITY_COORDS[cityKey];
+      if (typeof HOTSPOT_COORDS !== "undefined" && HOTSPOT_COORDS[cityKey]) {
+        const [x, y] = HOTSPOT_COORDS[cityKey];
+        const rawCity = cityKey.split(",")[0].trim();
+        const label = rawCity.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+        return { x, y, label };
+      }
+      return null;
+    }
 
     function clampCityViewBox(vb) {
       const minW = 28, maxW = FULL_VIEWBOX[2];
       const w = Math.max(minW, Math.min(maxW, vb[2]));
       const h = w * (FULL_VIEWBOX[3] / FULL_VIEWBOX[2]);
-      const x = Math.max(FULL_VIEWBOX[0] - w * 0.25, Math.min(FULL_VIEWBOX[0] + FULL_VIEWBOX[2] - w * 0.75, vb[0]));
-      const y = Math.max(FULL_VIEWBOX[1] - h * 0.25, Math.min(FULL_VIEWBOX[1] + FULL_VIEWBOX[3] - h * 0.75, vb[1]));
+      const isZoomed = (FULL_VIEWBOX[2] - w) > 2;
+      const slackX = isZoomed ? w * 0.14 : 0;
+      const slackY = isZoomed ? h * 0.14 : 0;
+      const minX = FULL_VIEWBOX[0] - slackX;
+      const maxX = FULL_VIEWBOX[0] + FULL_VIEWBOX[2] - w + slackX;
+      const minY = FULL_VIEWBOX[1] - slackY;
+      const maxY = FULL_VIEWBOX[1] + FULL_VIEWBOX[3] - h + slackY;
+      const x = Math.max(minX, Math.min(maxX, vb[0]));
+      const y = Math.max(minY, Math.min(maxY, vb[1]));
       return [x, y, w, h];
     }
 
@@ -1338,29 +1362,36 @@ const MACHINES = [
       });
     }
 
-    function animateCityViewBox(targetVB) {
-      if (cityZoomAnim) cancelAnimationFrame(cityZoomAnim);
+    function animateCityViewBox(targetVB, instant = false) {
+      if (cityZoomAnim) { cancelAnimationFrame(cityZoomAnim); cityZoomAnim = null; }
+      const clampedTarget = clampCityViewBox(targetVB);
+      cityTargetViewBox = clampedTarget;
+      if (instant) {
+        applyCityViewBox(clampedTarget);
+        return;
+      }
       const startVB = [...cityViewBox];
       const startTime = performance.now();
-      const duration = 300;
+      const duration = 260;
       function step(now) {
         const t = Math.min(1, (now - startTime) / duration);
         const ease = 1 - Math.pow(1 - t, 3);
-        const vb = startVB.map((v, i) => v + (targetVB[i] - v) * ease);
+        const vb = startVB.map((v, i) => v + (clampedTarget[i] - v) * ease);
         applyCityViewBox(vb);
         if (t < 1) cityZoomAnim = requestAnimationFrame(step);
-        else cityZoomAnim = null;
+        else { cityZoomAnim = null; cityTargetViewBox = [...cityViewBox]; }
       }
       cityZoomAnim = requestAnimationFrame(step);
     }
 
-    function zoomCityMap(factor, anchorFracX = 0.5, anchorFracY = 0.5) {
-      const [x, y, w, h] = cityViewBox;
+    function zoomCityMap(factor, anchorFracX = 0.5, anchorFracY = 0.5, instant = false) {
+      if (!document.getElementById("city-bubble-svg")) renderCityBubbleMap();
+      const [x, y, w, h] = cityZoomAnim ? cityTargetViewBox : cityViewBox;
       const newW = Math.max(28, Math.min(FULL_VIEWBOX[2], w * factor));
       const newH = newW * (FULL_VIEWBOX[3] / FULL_VIEWBOX[2]);
       const newX = x + (w - newW) * anchorFracX;
       const newY = y + (h - newH) * anchorFracY;
-      animateCityViewBox([newX, newY, newW, newH]);
+      animateCityViewBox([newX, newY, newW, newH], instant);
     }
 
     function resetCityMapZoom() {
@@ -1372,7 +1403,7 @@ const MACHINES = [
       const el = document.getElementById("city-map-hover");
       if (!el) return;
       el.innerHTML = `
-        <span><strong>${cs}:</strong> ${tot.toLocaleString()} applications</span>
+        <span class="truncate"><strong>${escapeHtml(cs)}:</strong> ${Number(tot).toLocaleString()} applications</span>
         <span class="font-bold text-[var(--success)] shrink-0">${wPct}% Win</span>
       `;
     }
@@ -1399,35 +1430,60 @@ const MACHINES = [
       });
 
       const maxTot = Math.max(...top10.map(cs => DATA.cityData[cs].total), 1);
+      const pinsList = top10.map((cs, idx) => ({
+        cs,
+        rank: String(idx + 1),
+        coord: CITY_COORDS[cs],
+        tot: DATA.cityData[cs]?.total || 0,
+        app: DATA.cityData[cs]?.approvals || 0,
+        isExtra: false
+      }));
+
+      if (selectedCity && selectedCity !== "ALL" && selectedCity !== "ALL_CITIES" && !top10.includes(selectedCity)) {
+        const extraCoord = getCityPinCoord(selectedCity);
+        const allC = (typeof ALL_CITIES_DATA !== "undefined" && ALL_CITIES_DATA.c) ? ALL_CITIES_DATA.c[selectedCity] : null;
+        if (extraCoord && allC) {
+          pinsList.push({
+            cs: selectedCity,
+            rank: "★",
+            coord: extraCoord,
+            tot: allC[0] || 0,
+            app: allC[1] || 0,
+            isExtra: true
+          });
+        }
+      }
+
       let pins = "";
-      top10.forEach((cs, idx) => {
-        const coord = CITY_COORDS[cs];
-        const c = DATA.cityData[cs];
-        if (!coord || !c) return;
+      pinsList.forEach(item => {
+        const { cs, rank, coord, tot, app, isExtra } = item;
+        if (!coord) return;
         const isSel = selectedCity === cs;
-        const baseR = 7 + 10 * Math.sqrt(c.total / maxTot);
+        const baseR = isExtra ? 10.5 : (7 + 10 * Math.sqrt(tot / maxTot));
         const r = Math.max(1.2, baseR * scale);
         const fontSize = Math.max(2.2, 10 * scale);
-        const wPct = c.total ? ((c.approvals / c.total) * 100).toFixed(1) : "0.0";
-        const alwaysShow = !["MOUNTAIN VIEW, CA", "SAN JOSE, CA", "ARLINGTON, VA"].includes(cs);
+        const wPct = tot ? ((app / tot) * 100).toFixed(1) : "0.0";
+        const alwaysShow = isExtra || isSel || !["MOUNTAIN VIEW, CA", "SAN JOSE, CA", "ARLINGTON, VA"].includes(cs);
         const disp = (alwaysShow || scale < 0.72) ? "block" : "none";
+        const safeCs = escapeHtml(cs);
+        const jsCs = cs.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
         pins += `
           <g class="cursor-pointer" data-city-pin="1" data-base-r="${baseR.toFixed(2)}" data-cx="${coord.x}" data-cy="${coord.y}" data-always-show="${alwaysShow ? '1' : '0'}"
-             onclick="onCityPinClick('${cs}')" onmouseenter="hoverCityPin('${cs}', ${c.total}, '${wPct}')">
+             onclick="onCityPinClick('${jsCs}')" onmouseenter="hoverCityPin('${jsCs}', ${tot}, '${wPct}')">
             <circle cx="${coord.x}" cy="${coord.y}" r="${r.toFixed(2)}"
               fill="${isSel ? 'var(--error)' : 'var(--chart-2)'}"
-              fill-opacity="${isSel ? '0.92' : '0.78'}"
+              fill-opacity="${isSel ? '0.94' : '0.78'}"
               stroke="${isSel ? 'var(--foreground)' : 'var(--card)'}"
               stroke-width="${isSel ? 2.2 : 1.4}"
               vector-effect="non-scaling-stroke"
             >
-              <title>#${idx + 1} ${cs}: ${c.total.toLocaleString()} apps (${wPct}% Win)</title>
+              <title>${isExtra ? '' : '#' + rank + ' '}${safeCs}: ${tot.toLocaleString()} apps (${wPct}% Win)</title>
             </circle>
             <text data-pin-num="1" x="${coord.x}" y="${coord.y}" text-anchor="middle" dominant-baseline="middle"
-              font-size="${(fontSize * 0.85).toFixed(2)}" font-weight="800" fill="var(--primary-foreground)" pointer-events="none">${idx + 1}</text>
+              font-size="${(fontSize * 0.85).toFixed(2)}" font-weight="800" fill="var(--primary-foreground)" pointer-events="none">${rank}</text>
             <text data-pin-lbl="1" x="${(coord.x + r + 2.5 * scale).toFixed(2)}" y="${(coord.y + 1 * scale).toFixed(2)}" dominant-baseline="middle"
-              style="display:${disp}" font-size="${fontSize.toFixed(2)}" font-weight="${isSel ? '800' : '700'}" fill="var(--foreground)" pointer-events="none">${coord.label}</text>
+              style="display:${disp}" font-size="${fontSize.toFixed(2)}" font-weight="${isSel ? '800' : '700'}" fill="var(--foreground)" pointer-events="none">${escapeHtml(coord.label)}</text>
           </g>
         `;
       });
@@ -1443,22 +1499,70 @@ const MACHINES = [
       svg.addEventListener("wheel", e => {
         e.preventDefault();
         const rect = svg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        zoomCityMap(e.deltaY < 0 ? 0.78 : 1.28, fx, fy);
+        const normY = e.deltaMode === 1 ? e.deltaY * 32 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+        const clampedY = Math.max(-180, Math.min(180, normY));
+        const factor = Math.exp(clampedY * 0.0025);
+        zoomCityMap(factor, fx, fy, true);
       }, { passive: false });
 
-      let cityPanListenersBound = false;
-      svg.addEventListener("pointerdown", e => {
-        if (e.button !== 0) return;
-        cityDragState = { clientX: e.clientX, clientY: e.clientY, startVB: [...cityViewBox], moved: false };
+      svg.addEventListener("dblclick", e => {
+        e.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        zoomCityMap(0.62, fx, fy);
       });
+
+      svg.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (cityZoomAnim) { cancelAnimationFrame(cityZoomAnim); cityZoomAnim = null; }
+        cityTargetViewBox = [...cityViewBox];
+        cityTouchPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+        if (cityTouchPointers.size === 2) {
+          const pts = [...cityTouchPointers.values()];
+          const dist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY) || 1;
+          cityPinchStart = {
+            dist,
+            midX: (pts[0].clientX + pts[1].clientX) / 2,
+            midY: (pts[0].clientY + pts[1].clientY) / 2,
+            vb: [...cityViewBox]
+          };
+          cityDragState = null;
+        } else if (cityTouchPointers.size === 1) {
+          cityPinchStart = null;
+          cityDragState = { clientX: e.clientX, clientY: e.clientY, startVB: [...cityViewBox], moved: false };
+        }
+      });
+
       if (!window._cityPanListenersBound) {
         window._cityPanListenersBound = true;
         window.addEventListener("pointermove", e => {
-          if (!cityDragState) return;
           const activeSvg = document.getElementById("city-bubble-svg");
-          if (!activeSvg) return;
+          if (cityTouchPointers.has(e.pointerId)) {
+            cityTouchPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+          }
+          if (cityTouchPointers.size === 2 && cityPinchStart && activeSvg) {
+            const rect = activeSvg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const pts = [...cityTouchPointers.values()];
+            const dist = Math.hypot(pts[1].clientX - pts[0].clientX, pts[1].clientY - pts[0].clientY) || 1;
+            const scaleFactor = cityPinchStart.dist / dist;
+            const [sx, sy, sw, sh] = cityPinchStart.vb;
+            const newW = Math.max(28, Math.min(FULL_VIEWBOX[2], sw * scaleFactor));
+            const newH = newW * (FULL_VIEWBOX[3] / FULL_VIEWBOX[2]);
+            const fx = Math.max(0, Math.min(1, (cityPinchStart.midX - rect.left) / rect.width));
+            const fy = Math.max(0, Math.min(1, (cityPinchStart.midY - rect.top) / rect.height));
+            const nextVB = [sx + (sw - newW) * fx, sy + (sh - newH) * fy, newW, newH];
+            cityTargetViewBox = clampCityViewBox(nextVB);
+            applyCityViewBox(nextVB);
+            citySuppressClick = true;
+            return;
+          }
+          if (!cityDragState || !activeSvg) return;
           const rect = activeSvg.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
           const dxPx = e.clientX - cityDragState.clientX;
@@ -1467,15 +1571,23 @@ const MACHINES = [
           if (!cityDragState.moved) return;
           const dx = (dxPx / rect.width) * cityDragState.startVB[2];
           const dy = (dyPx / rect.height) * cityDragState.startVB[3];
-          applyCityViewBox([cityDragState.startVB[0] - dx, cityDragState.startVB[1] - dy, cityDragState.startVB[2], cityDragState.startVB[3]]);
+          const nextVB = [cityDragState.startVB[0] - dx, cityDragState.startVB[1] - dy, cityDragState.startVB[2], cityDragState.startVB[3]];
+          cityTargetViewBox = clampCityViewBox(nextVB);
+          applyCityViewBox(nextVB);
         });
-        window.addEventListener("pointerup", () => {
+        const endPointer = e => {
+          cityTouchPointers.delete(e.pointerId);
+          if (cityTouchPointers.size < 2) cityPinchStart = null;
           if (cityDragState && cityDragState.moved) {
             citySuppressClick = true;
             setTimeout(() => { citySuppressClick = false; }, 60);
+          } else if (cityTouchPointers.size === 0 && citySuppressClick) {
+            setTimeout(() => { citySuppressClick = false; }, 60);
           }
           cityDragState = null;
-        });
+        };
+        window.addEventListener("pointerup", endPointer);
+        window.addEventListener("pointercancel", endPointer);
       }
 
       applyCityViewBox(cityViewBox);
@@ -2645,7 +2757,8 @@ const MACHINES = [
         animateCityViewBox(FULL_VIEWBOX);
         const hover = document.getElementById("city-map-hover");
         if (hover) {
-          hover.innerHTML = `<span class="truncate">Scroll to zoom · Drag to pan · Click a Top 10 pin or search any of 11,626 cities</span><span class="font-bold shrink-0" style="color:var(--chart-2)">All Cities</span>`;
+          const totalCount = (typeof ALL_CITIES_DATA !== "undefined" && ALL_CITIES_DATA.c) ? Object.keys(ALL_CITIES_DATA.c).length.toLocaleString() : "11,936";
+          hover.innerHTML = `<span class="truncate">Scroll or double-click to zoom · Drag to pan · Click a Top 10 pin or search any of ${totalCount} cities</span><span class="font-bold shrink-0" style="color:var(--chart-2)">All Cities</span>`;
         }
         return;
       }
@@ -2653,12 +2766,19 @@ const MACHINES = [
       const c = DATA.cityData[cityState];
       const allC = (typeof ALL_CITIES_DATA !== "undefined" && ALL_CITIES_DATA.c) ? ALL_CITIES_DATA.c[cityState] : null;
       const st = (c && c.state) || (cityState.includes(", ") ? cityState.split(", ").pop().trim() : null);
-      if (st && STATE_BBOX[st]) animateCityViewBox(STATE_BBOX[st]);
+      const coord = getCityPinCoord(cityState);
+      if (coord && (!st || !STATE_BBOX[st] || STATE_BBOX[st][2] > 260)) {
+        const w = 210;
+        const h = w * (FULL_VIEWBOX[3] / FULL_VIEWBOX[2]);
+        animateCityViewBox([coord.x - w / 2, coord.y - h / 2, w, h]);
+      } else if (st && STATE_BBOX[st]) {
+        animateCityViewBox(STATE_BBOX[st]);
+      }
 
       const hover = document.getElementById("city-map-hover");
       if (hover && allC) {
         const wPct = allC[0] ? ((allC[1] / allC[0]) * 100).toFixed(1) : "0.0";
-        hover.innerHTML = `<span class="truncate"><strong>${cityState}</strong> · ${allC[0].toLocaleString()} filings · ${allC[1].toLocaleString()} approved (${wPct}% Win)</span><span class="font-bold shrink-0" style="color:var(--chart-2)">${st || 'US'}</span>`;
+        hover.innerHTML = `<span class="truncate"><strong>${escapeHtml(cityState)}</strong> · ${allC[0].toLocaleString()} filings · ${allC[1].toLocaleString()} approved (${wPct}% Win)</span><span class="font-bold shrink-0" style="color:var(--chart-2)">${escapeHtml(st || 'US')}</span>`;
       }
 
       if (!c) return;
