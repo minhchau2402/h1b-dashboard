@@ -793,24 +793,24 @@ const MACHINES = [
         key: "city",
         title: "CITIES GACHA",
         badge: "Top 30 Cities",
-        color: "var(--chart-2)",
-        capPalette: ["var(--chart-2)", "var(--link)", "var(--primary)"],
+        color: "#8b5cf6",
+        capPalette: ["#8b5cf6", "#2563eb", "#4f46e5"],
         cta: "Spin City Capsule"
       },
       {
         key: "state",
         title: "STATES GACHA",
         badge: "50 States + DC",
-        color: "var(--chart-1)",
-        capPalette: ["var(--chart-1)", "var(--success)", "var(--chart-3)"],
+        color: "#0ea5e9",
+        capPalette: ["#0ea5e9", "#16a34a", "#10b981"],
         cta: "Spin State Capsule"
       },
       {
         key: "employer",
         title: "EMPLOYERS GACHA",
         badge: "Top 20 Filers",
-        color: "var(--error)",
-        capPalette: ["var(--error)", "var(--warning)", "var(--chart-4)"],
+        color: "#dc2626",
+        capPalette: ["#dc2626", "#d97706", "#f59e0b"],
         cta: "Spin Employer Capsule"
       }
     ];
@@ -903,10 +903,10 @@ const MACHINES = [
 
           <svg id="gacha-svg-${m.key}" viewBox="0 0 220 205" class="w-36 sm:w-40 h-auto group-hover:scale-[1.03] transition" role="img" aria-label="${m.title} machine">
             <g id="gacha-burst-${m.key}">
-              <polygon points="32,28 36,37 46,38 38,44 40,54 32,49 24,54 26,44 18,38 28,37" fill="var(--warning)" />
-              <polygon points="184,132 187,139 195,140 189,145 191,153 184,149 177,153 179,145 173,140 181,139" fill="var(--warning)" />
+              <polygon points="32,28 36,37 46,38 38,44 40,54 32,49 24,54 26,44 18,38 28,37" fill="#d97706" />
+              <polygon points="184,132 187,139 195,140 189,145 191,153 184,149 177,153 179,145 173,140 181,139" fill="#d97706" />
               <path d="M16,62 L28,54 L34,64 L46,56 L54,66" fill="none" stroke="${m.capPalette[1]}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M162,48 Q182,36 202,44" fill="none" stroke="var(--warning)" stroke-width="4" stroke-linecap="round" />
+              <path d="M162,48 Q182,36 202,44" fill="none" stroke="#d97706" stroke-width="4" stroke-linecap="round" />
               <path d="M168,68 L180,62 L188,70 L200,63" fill="none" stroke="${m.capPalette[0]}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
             </g>
 
@@ -921,7 +921,7 @@ const MACHINES = [
               <path d="M112,60 A14,14 0 0,1 140,60 Z" fill="var(--background)" />
               <circle cx="132" cy="88" r="14" fill="${m.capPalette[2]}" stroke="var(--border)" stroke-width="1" />
               <path d="M118,88 A14,14 0 0,1 146,88 Z" fill="var(--background)" />
-              <circle cx="102" cy="82" r="15" fill="var(--warning)" stroke="var(--border)" stroke-width="1" />
+              <circle cx="102" cy="82" r="15" fill="#d97706" stroke="var(--border)" stroke-width="1" />
               <path d="M87,82 A15,15 0 0,1 117,82 Z" fill="var(--background)" />
               <circle cx="84" cy="94" r="13" fill="${m.capPalette[0]}" stroke="var(--border)" stroke-width="1" />
               <path d="M71,94 A13,13 0 0,1 97,94 Z" fill="var(--background)" />
