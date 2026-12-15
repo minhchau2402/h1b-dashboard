@@ -312,10 +312,6 @@
               Win Rate %
             </button>
           </div>
-
-          <button id="play-years-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
-            ▶ Timelapse Map B
-          </button>
         </div>
       </div>
 
@@ -926,7 +922,6 @@ const MACHINES = [
     let ssrCount = 0;
     let pullWinSum = 0;
     let pullLog = [];
-    let playTimer = null;
 
     function getMachineRates(kind) {
       let rates = [];
@@ -4075,30 +4070,6 @@ const MACHINES = [
           "custom"
         );
       });
-    });
-
-    document.getElementById("play-years-btn").addEventListener("click", () => {
-      const btn = document.getElementById("play-years-btn");
-      if (playTimer) {
-        clearInterval(playTimer);
-        playTimer = null;
-        btn.textContent = "▶ Timelapse Map B";
-        return;
-      }
-      let idx = 0;
-      btn.textContent = "■ Stop";
-      setYear(String(YEARS[0]));
-      playTimer = setInterval(() => {
-        idx++;
-        if (idx >= YEARS.length) {
-          clearInterval(playTimer);
-          playTimer = null;
-          btn.textContent = "▶ Timelapse Map B";
-          setYear("2026");
-          return;
-        }
-        setYear(String(YEARS[idx]));
-      }, 900);
     });
 
     renderGachaMachines();
