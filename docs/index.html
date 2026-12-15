@@ -315,39 +315,6 @@
         </div>
       </div>
 
-      <!-- COLOR PARAMETER BAR -->
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--content)] border border-[var(--card-border)] rounded-xl px-3.5 py-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <label for="map-palette-select" class="font-bold text-[var(--foreground)]">Map Color Parameter:</label>
-          <select id="map-palette-select" class="px-2.5 py-1 rounded-lg bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] font-semibold cursor-pointer">
-            <option value="sky" selected>Sky Pop · Blue / Cream / Sky</option>
-            <option value="byo">Soft Trio · Blue / Butter / Apricot</option>
-            <option value="3rd">3rd Palette · Coral / Lemon / Peach</option>
-            <option value="heisei">Heisei Retro · Mint / Yellow / Tangerine</option>
-            <option value="harmonized">Harmonized · Teal / Butter / Sand</option>
-            <option value="botanical">Botanical · Emerald / Sunny / Terracotta</option>
-            <option value="citrus">Aqua Citrus · Teal / Lemon / Ivory</option>
-            <option value="custom">Custom Colors</option>
-          </select>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-            <input id="color-cool" type="color" value="#4CA4F1" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
-            <span>High / Growth</span>
-          </label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-            <input id="color-mid" type="color" value="#FBEAA8" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
-            <span>Mid / Steady</span>
-          </label>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-            <input id="color-warm" type="color" value="#AADBF9" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
-            <span>Low / Drop</span>
-          </label>
-          <span id="palette-hex-readout" class="text-[var(--muted-foreground)] font-mono hidden sm:inline">#4CA4F1 · #FBEAA8 · #AADBF9</span>
-        </div>
-      </div>
-
       <!-- SPLIT SIDE-BY-SIDE MAPS -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div class="min-w-0 bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 sm:p-4 space-y-2.5">
@@ -871,30 +838,6 @@ const MACHINES = [
     const FULL_VIEWBOX = [20, 32, 865, 520];
     let currentViewBox = [...FULL_VIEWBOX];
     let zoomAnimFrame = null;
-
-    const MAP_PALETTES = {
-      "byo":        { cool: "#5B92C7", mid: "#F3D474", warm: "#F0A574" },
-      "3rd":        { cool: "#FF7237", mid: "#F4E33A", warm: "#FFD3C2" },
-      "heisei":     { cool: "#70E6C1", mid: "#FFD430", warm: "#FFAC00" },
-      "harmonized": { cool: "#82BCC7", mid: "#FFDF79", warm: "#E5C07E" },
-      "botanical":  { cool: "#43AC60", mid: "#FFC939", warm: "#DB6D24" },
-      "sky":        { cool: "#4CA4F1", mid: "#FBEAA8", warm: "#AADBF9" },
-      "citrus":     { cool: "#42BAB7", mid: "#FFEB66", warm: "#F3E4D1" }
-    };
-
-    function applyMapColors(cool, mid, warm, paletteKey = "custom") {
-      const root = document.documentElement.style;
-      root.setProperty("--map-cool", cool);
-      root.setProperty("--map-mid", mid);
-      root.setProperty("--map-warm", warm);
-      document.getElementById("color-cool").value = cool;
-      document.getElementById("color-mid").value = mid;
-      document.getElementById("color-warm").value = warm;
-      document.getElementById("map-palette-select").value = paletteKey;
-      const readout = document.getElementById("palette-hex-readout");
-      if (readout) readout.textContent = `${cool.toUpperCase()} · ${mid.toUpperCase()} · ${warm.toUpperCase()}`;
-      renderUSMap();
-    }
 
     const STATE_BBOX = {};
     US_STATES.forEach(s => {
@@ -4035,21 +3978,6 @@ const MACHINES = [
     document.getElementById("map-mode-volume").addEventListener("click", () => setMapColorMode("volume"));
     document.getElementById("map-mode-change").addEventListener("click", () => setMapColorMode("change"));
     document.getElementById("map-mode-win").addEventListener("click", () => setMapColorMode("win"));
-
-    document.getElementById("map-palette-select").addEventListener("change", e => {
-      const p = MAP_PALETTES[e.target.value];
-      if (p) applyMapColors(p.cool, p.mid, p.warm, e.target.value);
-    });
-    ["color-cool", "color-mid", "color-warm"].forEach(id => {
-      document.getElementById(id).addEventListener("input", () => {
-        applyMapColors(
-          document.getElementById("color-cool").value,
-          document.getElementById("color-mid").value,
-          document.getElementById("color-warm").value,
-          "custom"
-        );
-      });
-    });
 
     renderGachaMachines();
     updateOverviewStatsWithoutAnim();
