@@ -275,9 +275,9 @@
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <div class="text-xs font-bold text-[var(--chart-1)]">QUEST 03 · SPLIT US HEAT MAP &amp; YEAR COMPARISON</div>
-          <h2 class="text-base sm:text-lg font-bold">US State Heat Map · Compare Application Changes Across Years</h2>
+          <h2 class="text-base sm:text-lg font-bold">US State Heat Map · Compare H-1B Filing Counts Across Years</h2>
           <p class="text-xs text-[var(--muted-foreground)]">
-            Compare any two fiscal years side by side on the US map. Click any state or use the State filter to zoom both maps and inspect its changes.
+            Compare any two fiscal years side by side by total H-1B filing count. Click any state or use the State filter to zoom both maps and inspect its hotspot cities.
           </p>
         </div>
 
@@ -2531,7 +2531,7 @@ const MACHINES = [
           <!-- 2. Top 3 Employers in State -->
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs font-bold">
-              <span>Top 3 Employers (${meta.code})</span>
+              <span>Top 3 Employers by Filing Count (${meta.code})</span>
               <span class="text-[var(--muted-foreground)]">${formatYrLabel(selectedYearB)}</span>
             </div>
             <div class="space-y-1.5">
@@ -2542,7 +2542,7 @@ const MACHINES = [
           <!-- 3. Top 3 Professions / Sectors (NAICS) in State -->
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs font-bold">
-              <span>Top 3 Professions / Sectors (NAICS)</span>
+              <span>Top 3 Professions / Sectors by Filing Count</span>
               <span class="text-[var(--muted-foreground)]">${formatYrLabel(selectedYearB)}</span>
             </div>
             <div class="space-y-1.5">
@@ -2551,10 +2551,10 @@ const MACHINES = [
           </div>
         </div>
 
-        <!-- 10-YEAR LINE CHARTS FOR TOP 3 EMPLOYERS & TOP 3 PROFESSIONS (NAICS) -->
+        <!-- 11-YEAR FILING COUNT LINE CHARTS FOR TOP 3 EMPLOYERS & TOP 3 PROFESSIONS (NAICS) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--card-border)]">
-          ${buildMultiLineChartSVG("emp-line", `11-Year Trend · Top 3 Employers (${meta.code})`, topsB.e, stSeries.e, "No employer trend data available.")}
-          ${buildMultiLineChartSVG("prof-line", `11-Year Trend · Top 3 Professions / Sectors (${meta.code})`, topsB.p, stSeries.p, "No NAICS sector trend data available.")}
+          ${buildMultiLineChartSVG("emp-line", `11-Year Filing Count · Top 3 Employers (${meta.code})`, topsB.e, stSeries.e, "No employer trend data available.")}
+          ${buildMultiLineChartSVG("prof-line", `11-Year Filing Count · Top 3 Professions / Sectors (${meta.code})`, topsB.p, stSeries.p, "No NAICS sector trend data available.")}
         </div>
       `;
     }
