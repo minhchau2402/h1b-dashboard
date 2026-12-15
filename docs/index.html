@@ -591,8 +591,7 @@
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Show:</span>
             <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
-              <button id="prof-dir-all" class="px-2.5 py-1 rounded-md font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] transition">All Sectors</button>
-              <button id="prof-dir-growing" class="px-2.5 py-1 rounded-md font-bold cursor-pointer text-[var(--muted-foreground)] transition">Growing ↑</button>
+              <button id="prof-dir-growing" class="px-2.5 py-1 rounded-md font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] transition">Growing ↑</button>
               <button id="prof-dir-declining" class="px-2.5 py-1 rounded-md font-bold cursor-pointer text-[var(--muted-foreground)] transition">Declining ↓</button>
             </div>
           </div>
@@ -3197,7 +3196,7 @@ const MACHINES = [
     let profYearB = "2026";
     let profSortMode = "pct";
     let profMetricMode = "tot";
-    let profDirFilter = "all"; // "all" | "growing" | "declining"
+    let profDirFilter = "growing"; // "growing" | "declining"
     let selectedProfName = "";
     let profHotspotState = "";
     let profHotspotCity = "";
@@ -3241,7 +3240,7 @@ const MACHINES = [
     }
 
     function setProfDirFilter(mode) {
-      profDirFilter = mode;
+      profDirFilter = mode === "declining" ? "declining" : "growing";
       renderProfessionsDashboard();
     }
 
@@ -3647,9 +3646,7 @@ const MACHINES = [
       const decliningRows = allRows.filter(r => r.diff < 0);
       const unchangedCnt = allRows.length - growingRows.length - decliningRows.length;
 
-      let rows = profDirFilter === "growing"
-        ? [...growingRows]
-        : (profDirFilter === "declining" ? [...decliningRows] : [...allRows]);
+      let rows = profDirFilter === "declining" ? [...decliningRows] : [...growingRows];
 
       if (profDirFilter === "declining") {
         rows.sort((a, b) => profSortMode === "pct"
@@ -3671,7 +3668,6 @@ const MACHINES = [
 
       // Direction filter buttons with live counts
       const dirBtns = [
-        ["prof-dir-all", "all", `All Sectors (${allRows.length})`],
         ["prof-dir-growing", "growing", `Growing ↑ (${growingRows.length})`],
         ["prof-dir-declining", "declining", `Declining ↓ (${decliningRows.length})`]
       ];
@@ -3768,27 +3764,14 @@ const MACHINES = [
         `;
       }
 
-      // Multi-line chart: Indexed 11-Year Trajectory (adapts to All / Growing / Declining filter)
+      // Multi-line chart: Indexed 11-Year Trajectory (adapts to Growing / Declining filter)
       const linesWrap = document.getElementById("prof-growing-lines");
       const legWrap = document.getElementById("prof-growing-legend");
       const linesTitle = document.getElementById("prof-lines-title");
       const linesSub = document.getElementById("prof-lines-sub");
 
-      let topSubset = [];
-      if (isDeclMode) {
-        topSubset = rows.filter(r => r.valA >= 100).slice(0, 5);
-      } else if (profDirFilter === "growing") {
-        topSubset = rows.filter(r => r.valA >= 100).slice(0, 5);
-      } else {
-        const gTop = growingRows.filter(r => r.valA >= 100)
-          .sort((a, b) => profSortMode === "pct" ? (b.pct - a.pct) : (b.diff - a.diff))
-          .slice(0, 3);
-        const dTop = decliningRows.filter(r => r.valA >= 100)
-          .sort((a, b) => profSortMode === "pct" ? (a.pct - b.pct) : (a.diff - b.diff))
-          .slice(0, 2);
-        topSubset = [...gTop, ...dTop];
-      }
-      const lineSeries = topSubset.length ? topSubset : (rows.length ? rows : allRows).slice(0, 5);
+      const topSubset = rows.filter(r => r.valA >= 100).slice(0, 5);
+      const lineSeries = topSubset.length ? topSubset : rows.slice(0, 5);
       const lineColors = isDeclMode
         ? ["var(--warning)", "var(--error)", "var(--chart-4)", "var(--chart-2)", "var(--link)"]
         : ["var(--success)", "var(--chart-1)", "var(--link)", "var(--warning)", "var(--chart-2)"];
@@ -3796,20 +3779,20 @@ const MACHINES = [
       if (linesTitle) {
         linesTitle.textContent = isDeclMode
           ? "Declining Professions · 11-Yr Trajectory"
-          : (profDirFilter === "growing"
-              ? "Top Growing Professions · 11-Yr Trajectory"
-              : "Top Growing & Declining Professions · 11-Yr Trajectory");
+          : "Top Growing Professions · 11-Yr Trajectory";
       }
       if (linesSub) {
-        const modeTxt = isDeclMode ? "declining sectors" : (profDirFilter === "growing" ? "growing sectors" : "top movers (growing & declining)");
+        const modeTxt = isDeclMode ? "declining sectors" : "growing sectors";
         linesSub.textContent = `Showing ${lineSeries.length} ${modeTxt} (${metricLbl}) indexed to FY ${profYearA} = 100 · Click a sector to inspect`;
       }
 
       if (!lineSeries.length && linesWrap) {
+        const altDir = isDeclMode ? "growing" : "declining";
+        const altLabel = isDeclMode ? "Show Growing Sectors" : "Show Declining Sectors";
         linesWrap.innerHTML = `
           <div class="p-5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-center space-y-2">
             <div class="text-xs font-semibold text-[var(--muted-foreground)]">No ${profDirFilter} professions found between FY ${profYearA} and FY ${profYearB}.</div>
-            <button onclick="setProfDirFilter('all')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">Show All Sectors</button>
+            <button onclick="setProfDirFilter('${altDir}')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">${altLabel}</button>
           </div>
         `;
         if (legWrap) legWrap.innerHTML = "";
@@ -4043,10 +4026,8 @@ const MACHINES = [
     }
     initPieYearSelect("prof-hotspot-year", renderProfHotspots);
 
-    const profDirAllBtn = document.getElementById("prof-dir-all");
     const profDirGrowBtn = document.getElementById("prof-dir-growing");
     const profDirDeclBtn = document.getElementById("prof-dir-declining");
-    if (profDirAllBtn) profDirAllBtn.addEventListener("click", () => setProfDirFilter("all"));
     if (profDirGrowBtn) profDirGrowBtn.addEventListener("click", () => setProfDirFilter("growing"));
     if (profDirDeclBtn) profDirDeclBtn.addEventListener("click", () => setProfDirFilter("declining"));
 
