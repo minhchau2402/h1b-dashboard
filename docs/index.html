@@ -1184,8 +1184,26 @@ const MACHINES = [
       const el = document.getElementById(bannerId);
       if (!el) return;
       el.innerHTML = `
-        <span><strong>FY ${yr}:</strong> ${tot.toLocaleString()} applications (${app.toLocaleString()} approved · ${den.toLocaleString()} denied · <strong>${pct}% approval</strong>)</span>
-        <span class="font-semibold">${scopeText}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold tabular-nums">FY ${yr}</span>
+          <span class="font-bold text-[var(--foreground)]">${scopeText}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 tabular-nums">
+          <span class="px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)]">
+            <span class="text-[var(--muted-foreground)]">Total Filings:</span> <strong class="text-[var(--foreground)]">${tot.toLocaleString()}</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--success)] shrink-0"></span>
+            <span class="text-[var(--muted-foreground)]">Approved:</span> <strong class="text-[var(--foreground)]">${app.toLocaleString()}</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--card)] border border-[var(--border)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--warning)] shrink-0"></span>
+            <span class="text-[var(--muted-foreground)]">Denied:</span> <strong class="text-[var(--foreground)]">${den.toLocaleString()}</strong>
+          </span>
+          <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-extrabold">
+            ${pct}% Approved
+          </span>
+        </div>
       `;
     }
 
@@ -1207,13 +1225,16 @@ const MACHINES = [
         const yApp = padT + (plotH - appH);
         const yDen = yApp - denH;
         const label = d.total >= 1000 ? `${(d.total / 1000).toFixed(0)}k` : d.total;
+        const pct = d.total ? ((d.approvals / d.total) * 100).toFixed(1) : "0.0";
         const clickAttr = clickAction ? `onclick="${clickAction.replace('{yr}', d.year)}"` : "";
 
         bars += `
           <g class="cursor-pointer" ${clickAttr} onmouseenter="previewBarYear('${bannerId}', '${safeScope}', ${d.year}, ${d.approvals}, ${d.denials}, ${d.total})">
-            <rect x="${x}" y="${yApp}" width="${barW}" height="${Math.max(appH, 0)}" rx="3" fill="var(--success)" opacity="0.88"></rect>
+            <title>FY ${d.year} · ${scopeText}: ${d.total.toLocaleString()} filings (${d.approvals.toLocaleString()} approved, ${d.denials.toLocaleString()} denied · ${pct}%)</title>
+            <rect x="${x - 3}" y="${padT}" width="${barW + 6}" height="${plotH}" fill="transparent"></rect>
+            <rect x="${x}" y="${yApp}" width="${barW}" height="${Math.max(appH, 0)}" rx="3" fill="var(--success)" opacity="0.9"></rect>
             <rect x="${x}" y="${yDen}" width="${barW}" height="${Math.max(denH, 0)}" rx="2" fill="var(--warning)" opacity="0.95"></rect>
-            <text x="${x + barW / 2}" y="${Math.max(yDen - 6, 13)}" text-anchor="middle" font-size="12" fill="var(--foreground)">${label}</text>
+            <text x="${x + barW / 2}" y="${Math.max(yDen - 6, 13)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${label}</text>
             <text x="${x + barW / 2}" y="${h - 10}" text-anchor="middle" font-size="12" font-weight="500" fill="var(--muted-foreground)">FY${String(d.year).slice(2)}</text>
           </g>
         `;
@@ -1228,6 +1249,11 @@ const MACHINES = [
           ${bars}
         </svg>
       `;
+
+      const latest = series[series.length - 1];
+      if (latest) {
+        previewBarYear(bannerId, safeScope, latest.year, latest.approvals, latest.denials, latest.total);
+      }
     }
 
     function renderHomeChart() {
