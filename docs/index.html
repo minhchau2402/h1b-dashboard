@@ -103,36 +103,42 @@
     .state-path:hover { filter: brightness(1.06); }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-6">
-  <div class="max-w-6xl mx-auto space-y-5">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
 
-    <!-- TOP NAVIGATION BAR WITH CATEGORY TABS -->
-    <nav class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-3 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">
-          ★5 H-1B EXPLORER
+  <!-- FULL-WIDTH STICKY TOP NAVIGATION BAR -->
+  <nav class="sticky top-0 z-40 w-full shadow-md" style="background: #00235e; border-bottom: 1px solid rgba(255,255,255,0.12);">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4 sm:gap-6 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Dashboard category tabs">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase px-2 py-0.5 rounded text-white shrink-0" style="background: rgba(255,255,255,0.14);">
+          ★5 H-1B
         </span>
-        <span class="text-sm sm:text-base font-extrabold tracking-tight">H-1B Visa Lottery Chronicles</span>
-      </div>
-
-      <div class="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[var(--content)] border border-[var(--border)] p-1 text-xs" role="tablist" aria-label="Dashboard category tabs">
-        <button id="tab-btn-home" role="tab" onclick="switchTab('home')" class="px-3.5 py-1.5 rounded-lg font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+        <button id="tab-btn-home" role="tab" onclick="switchTab('home')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-white text-white transition">
           Home
         </button>
-        <button id="tab-btn-states" role="tab" onclick="switchTab('states')" class="px-3.5 py-1.5 rounded-lg font-bold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+        <button id="tab-btn-states" role="tab" onclick="switchTab('states')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
           States
         </button>
-        <button id="tab-btn-cities" role="tab" onclick="switchTab('cities')" class="px-3.5 py-1.5 rounded-lg font-bold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+        <button id="tab-btn-cities" role="tab" onclick="switchTab('cities')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
           Cities
         </button>
-        <button id="tab-btn-employers" role="tab" onclick="switchTab('employers')" class="px-3.5 py-1.5 rounded-lg font-bold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+        <button id="tab-btn-employers" role="tab" onclick="switchTab('employers')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
           Employers
         </button>
-        <button id="tab-btn-professions" role="tab" onclick="switchTab('professions')" class="px-3.5 py-1.5 rounded-lg font-bold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+        <button id="tab-btn-professions" role="tab" onclick="switchTab('professions')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
           Professions
         </button>
       </div>
-    </nav>
+
+      <div class="hidden md:flex items-center gap-2 shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-white/90">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full" style="background: #16a34a;">
+          <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+          FY 2016–2026
+        </span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-6xl mx-auto p-3 sm:p-6 space-y-5">
 
     <!-- TAB 1: HOME DASHBOARD (GACHA ARCADE + NATIONAL 10-YEAR OVERVIEW + CATEGORY LINKS) -->
     <div id="tab-panel-home" class="space-y-5">
@@ -1257,8 +1263,8 @@ const MACHINES = [
         if (panel) panel.classList.toggle("hidden", t !== activeTab);
         if (btn) {
           btn.className = t === activeTab
-            ? "px-3.5 py-1.5 rounded-lg font-bold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)] transition"
-            : "px-3.5 py-1.5 rounded-lg font-bold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition";
+            ? "h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-white text-white transition"
+            : "h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition";
         }
       });
       try { history.replaceState(null, "", `#${activeTab}`); } catch {}
