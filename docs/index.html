@@ -52,29 +52,29 @@
       pointer-events: none;
     }
     :root {
-      --background: #F4EEF2;
-      --foreground: #0f172a;
+      --background: #F5F4F0;
+      --foreground: #1E293B;
       --card: #ffffff;
-      --content: #f8fafc;
-      --border: #e4dce1;
-      --card-border: #d5cad1;
-      --muted-foreground: #64748b;
-      --primary: #4f46e5;
+      --content: #F9F8F4;
+      --border: #E5E1D8;
+      --card-border: #D6D0C4;
+      --muted-foreground: #64748B;
+      --primary: #4A7FB5;
       --primary-foreground: #ffffff;
-      --secondary: #ebe4e9;
-      --secondary-foreground: #0f172a;
-      --success: #16a34a;
-      --warning: #d97706;
-      --error: #dc2626;
-      --link: #2563eb;
-      --chart-1: #0ea5e9;
-      --chart-2: #8b5cf6;
-      --chart-3: #10b981;
-      --chart-4: #f59e0b;
-      --map-cool: #FF7237;
-      --map-mid: #F4E33A;
-      --map-warm: #FFD3C2;
-      --map-ink: #1C2526;
+      --secondary: #ECE8DF;
+      --secondary-foreground: #1E293B;
+      --success: #5B92C7;
+      --warning: #E59862;
+      --error: #DE8550;
+      --link: #3D6FA1;
+      --chart-1: #72A7D8;
+      --chart-2: #E59862;
+      --chart-3: #F0CB63;
+      --chart-4: #F1B37B;
+      --map-cool: #5B92C7;
+      --map-mid: #F3D474;
+      --map-warm: #F0A574;
+      --map-ink: #1E293B;
     }
     .state-path { transition: fill 0.22s ease, stroke-width 0.15s ease, filter 0.15s ease; }
     .state-path:hover { filter: brightness(1.06); }
@@ -83,32 +83,32 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
 
   <!-- FULL-WIDTH STICKY TOP NAVIGATION BAR -->
-  <nav class="sticky top-0 z-40 w-full shadow-md" style="background: #00235e; border-bottom: 1px solid rgba(255,255,255,0.12);">
+  <nav class="sticky top-0 z-40 w-full shadow-sm" style="background: #355C85; border-bottom: 2px solid #F3D474;">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-4">
       <div class="flex items-center gap-4 sm:gap-6 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Dashboard category tabs">
-        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase px-2 py-0.5 rounded text-white shrink-0" style="background: rgba(255,255,255,0.14);">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase px-2 py-0.5 rounded shrink-0" style="background: #F3D474; color: #1E293B;">
           ★5 H-1B
         </span>
-        <button id="tab-btn-home" role="tab" onclick="switchTab('home')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-white text-white transition">
+        <button id="tab-btn-home" role="tab" onclick="switchTab('home')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-[#F3D474] text-white transition">
           Home
         </button>
-        <button id="tab-btn-states" role="tab" onclick="switchTab('states')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
+        <button id="tab-btn-states" role="tab" onclick="switchTab('states')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-100/80 hover:text-white transition">
           States
         </button>
-        <button id="tab-btn-cities" role="tab" onclick="switchTab('cities')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
+        <button id="tab-btn-cities" role="tab" onclick="switchTab('cities')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-100/80 hover:text-white transition">
           Cities
         </button>
-        <button id="tab-btn-employers" role="tab" onclick="switchTab('employers')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
+        <button id="tab-btn-employers" role="tab" onclick="switchTab('employers')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-100/80 hover:text-white transition">
           Employers
         </button>
-        <button id="tab-btn-professions" role="tab" onclick="switchTab('professions')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition">
+        <button id="tab-btn-professions" role="tab" onclick="switchTab('professions')" class="h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-100/80 hover:text-white transition">
           Professions
         </button>
       </div>
 
-      <div class="hidden md:flex items-center gap-2 shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-white/90">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full" style="background: #16a34a;">
-          <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+      <div class="hidden md:flex items-center gap-2 shrink-0 text-[11px] font-extrabold uppercase tracking-wider">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-white" style="background: #E59862;">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#F3D474]"></span>
           FY 2016–2026
         </span>
       </div>
@@ -233,7 +233,7 @@
             <div class="text-xs font-bold text-[var(--link)]">NATIONAL OVERVIEW · LAST 10 FISCAL YEARS</div>
             <h2 class="text-base sm:text-lg font-bold">Total US H-1B Applications (FY 2016–2026)</h2>
           </div>
-          <span class="text-xs text-[var(--muted-foreground)]">Green = Approved · Amber = Denied</span>
+          <span class="text-xs text-[var(--muted-foreground)]">Blue = Approved · Orange = Denied</span>
         </div>
 
         <div id="home-ten-year-chart" class="w-full overflow-x-auto"></div>
@@ -324,6 +324,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <label for="map-palette-select" class="font-bold text-[var(--foreground)]">Map Color Parameter:</label>
           <select id="map-palette-select" class="px-2.5 py-1 rounded-lg bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] font-semibold cursor-pointer">
+            <option value="byo">Soft Trio · Blue / Butter / Apricot</option>
             <option value="3rd">3rd Palette · Coral / Lemon / Peach</option>
             <option value="heisei">Heisei Retro · Mint / Yellow / Tangerine</option>
             <option value="harmonized">Harmonized · Teal / Butter / Sand</option>
@@ -336,18 +337,18 @@
 
         <div class="flex flex-wrap items-center gap-3">
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-            <input id="color-cool" type="color" value="#FF7237" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
+            <input id="color-cool" type="color" value="#5B92C7" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
             <span>High / Growth</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-            <input id="color-mid" type="color" value="#F4E33A" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
+            <input id="color-mid" type="color" value="#F3D474" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
             <span>Mid / Steady</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-            <input id="color-warm" type="color" value="#FFD3C2" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
+            <input id="color-warm" type="color" value="#F0A574" class="w-6 h-6 rounded border border-[var(--border)] bg-transparent cursor-pointer p-0" />
             <span>Low / Drop</span>
           </label>
-          <span id="palette-hex-readout" class="text-[var(--muted-foreground)] font-mono hidden sm:inline">#FF7237 · #F4E33A · #FFD3C2</span>
+          <span id="palette-hex-readout" class="text-[var(--muted-foreground)] font-mono hidden sm:inline">#5B92C7 · #F3D474 · #F0A574</span>
         </div>
       </div>
 
@@ -425,7 +426,7 @@
           <div class="text-xs font-bold" style="color:var(--chart-1)">SELECTED STATE · 10-YEAR APPLICATIONS TREND</div>
           <h2 id="state-bar-title" class="text-base sm:text-lg font-bold">California (CA) · FY 2016–2026</h2>
         </div>
-        <span class="text-xs text-[var(--muted-foreground)]">Green = Approved · Amber = Denied</span>
+        <span class="text-xs text-[var(--muted-foreground)]">Blue = Approved · Orange = Denied</span>
       </div>
       <div id="state-ten-year-chart" class="w-full overflow-x-auto"></div>
       <div id="state-hover-banner" class="text-xs bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
@@ -878,6 +879,7 @@ const MACHINES = [
     let zoomAnimFrame = null;
 
     const MAP_PALETTES = {
+      "byo":        { cool: "#5B92C7", mid: "#F3D474", warm: "#F0A574" },
       "3rd":        { cool: "#FF7237", mid: "#F4E33A", warm: "#FFD3C2" },
       "heisei":     { cool: "#70E6C1", mid: "#FFD430", warm: "#FFAC00" },
       "harmonized": { cool: "#82BCC7", mid: "#FFDF79", warm: "#E5C07E" },
@@ -1240,8 +1242,8 @@ const MACHINES = [
         if (panel) panel.classList.toggle("hidden", t !== activeTab);
         if (btn) {
           btn.className = t === activeTab
-            ? "h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-white text-white transition"
-            : "h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-200/80 hover:text-white transition";
+            ? "h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-[#F3D474] text-white transition"
+            : "h-12 px-1.5 text-xs sm:text-[13px] font-extrabold tracking-wide uppercase cursor-pointer whitespace-nowrap border-b-[3px] border-transparent text-slate-100/80 hover:text-white transition";
         }
       });
       try { history.replaceState(null, "", `#${activeTab}`); } catch {}
