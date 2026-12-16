@@ -126,9 +126,9 @@
           <span class="w-1.5 h-1.5 rounded-full bg-[#2F78C4]"></span>
           FY 2016–2026
         </span>
-        <button id="start-tour-btn" type="button" onclick="startWebsiteTour(0)"
+        <button id="start-tour-btn" type="button" onclick="startWebsiteTour()"
           class="inline-flex items-center px-3 py-1 rounded-full cursor-pointer shadow-xs hover:brightness-95 active:scale-95 transition normal-case tracking-wide"
-          style="background: #FBEAA8; color: #1C2526;" title="Start an interactive guided tour of the dashboard">
+          style="background: #FBEAA8; color: #1C2526;" title="Guided tour for the current tab">
           <span>Take A Tour?</span>
         </button>
       </div>
@@ -1218,6 +1218,7 @@ const MACHINES = [
     let activeTab = "home";
 
     function switchTab(tab) {
+      if (typeof tourActive !== "undefined" && tourActive) endWebsiteTour();
       const valid = ["home", "states", "cities", "employers", "professions"];
       activeTab = valid.includes(tab) ? tab : "home";
       valid.forEach(t => {
@@ -4225,65 +4226,148 @@ const MACHINES = [
     renderTenYearChart();
     renderUSMap();
 
-    // Interactive Guided Website Tour across all 5 tabs
-    const TOUR_STEPS = [
-      {
-        tab: "home",
-        kicker: "NAVIGATION · 5 TABS",
-        title: "Explore 11 Years of H-1B Data (FY 2016–2026)",
-        body: "Use the sticky top navigation bar to jump cleanly between the Home Gacha Arcade, States, Cities, Employers, and Professions dashboards—each focused on its own slice of USCIS filings.",
-        getTarget: () => document.querySelector("nav div[role='tablist']")
-      },
-      {
-        tab: "home",
-        kicker: "HOME · GACHA ARCADE",
-        title: "Spin the 3 Colored Gachapon Machines",
-        body: "Click the Violet (Cities), Blue (States), or Red (Employers) machine to summon a random capsule—or use 1-Pull and 10-Pull above to test your H-1B lottery luck with SSR pity tracking.",
-        getTarget: () => document.getElementById("machines-grid")
-      },
-      {
-        tab: "home",
-        kicker: "HOME · CAPSULE & KPIs",
-        title: "Inspect Approval Odds & 11-Year National Trend",
-        body: "Every pull reveals the entity's rarity tier (SSR >= 97%, SR >= 93%, R < 93%), approved vs. denied counts, and updates the interactive 11-year chart right below.",
-        getTarget: () => document.getElementById("reveal-card")
-      },
-      {
-        tab: "states",
-        kicker: "STATES TAB · SPLIT MAPS",
-        title: "Compare Fiscal Years Side-by-Side & Zoom Into Cities",
-        body: "Pick any two fiscal years for Map A vs. Map B, switch between Volume, % Change, and Win Rate %, and click any state (or use the State filter) to zoom in on its hotspot cities.",
-        getTarget: () => document.querySelector("#tab-panel-states > section")
-      },
-      {
-        tab: "cities",
-        kicker: "CITIES TAB · ZOOMABLE MAP",
-        title: "Zoom, Pan & Search All 11,936 Dataset Cities",
-        body: "Scroll, double-click, or use + / − to zoom smoothly, drag to pan, click Top 10 pins, or search any city to pin it on the map and filter the Professions Pie Chart & Top Employers below.",
-        getTarget: () => document.getElementById("city-bubble-map-wrap")
-      },
-      {
-        tab: "employers",
-        kicker: "EMPLOYERS TAB · 256,333 SPONSORS",
-        title: "Search Any H-1B Employer & Filter by Fiscal Year",
-        body: "Search across 256,333 sponsors and filter by FY 2016–2026. The KPI bar, 11-year filing chart, Approved/Not Approved donut, hub cities, and NAICS sectors all update together.",
-        getTarget: () => document.querySelector("#tab-panel-employers > section")
-      },
-      {
-        tab: "professions",
-        kicker: "PROFESSIONS TAB · SECTORS & HOTSPOTS",
-        title: "Track Growing vs. Declining Sectors & State Hotspots",
-        body: "Toggle Growing vs. Declining sectors, use Sector Filter on the 11-Yr Trajectory chart to isolate any industry, check approval rate trends, and click states on the Hotspot Map for city signs.",
-        getTarget: () => document.querySelector("#tab-panel-professions > section")
-      }
-    ];
+    // Per-Tab Interactive Guided Tours
+    const TOUR_BY_TAB = {
+      home: [
+        {
+          kicker: "HOME · GACHA HUD & PULLS",
+          title: "Spin Random 1-Pull or 10-Pull Capsules",
+          body: "Check your live Pull count, SSR Pity (guaranteed ★5 SSR by 10), and personal Win Rate in the HUD—then click Random 1-Pull or 10-Pull to draw from Cities, States, or Employers.",
+          getTarget: () => document.querySelector("#tab-panel-home > header > div:first-child")
+        },
+        {
+          kicker: "HOME · 3 GACHAPON MACHINES",
+          title: "Pick Your Pool: Cities, States, or Employers",
+          body: "Each colored machine draws from a specific pool: Violet = Top Cities, Sky Blue = 50 States + DC, Red = Top Employers. Click any machine to summon a capsule from that pool.",
+          getTarget: () => document.getElementById("machines-grid")
+        },
+        {
+          kicker: "HOME · CAPSULE REVEAL",
+          title: "Inspect Lottery Odds, Approvals & Denials",
+          body: "Every capsule reveals its rarity tier (SSR >= 97%, SR >= 93%, R < 93% approval rate), exact filing counts, and a visual win/loss bar.",
+          getTarget: () => document.getElementById("reveal-card")
+        },
+        {
+          kicker: "HOME · NATIONAL 11-YR OVERVIEW",
+          title: "Explore FY 2016–2026 Filings & Tab Shortcuts",
+          body: "Hover any fiscal year bar to see national approvals and denials, or click the quick cards underneath to jump directly into the States, Cities, Employers, or Professions dashboards.",
+          getTarget: () => document.querySelector("#tab-panel-home > section")
+        }
+      ],
+      states: [
+        {
+          kicker: "STATES · FILTERS & METRICS",
+          title: "Compare Fiscal Years, States & Metrics",
+          body: "Pick any two fiscal years for Map A vs. Map B, filter directly to a State (or click Reset zoom later), and switch the map coloring between Volume, % Change, and Win Rate %.",
+          getTarget: () => document.querySelector("#tab-panel-states > section > div:first-child")
+        },
+        {
+          kicker: "STATES · SPLIT US HEAT MAPS",
+          title: "Click Any State to Zoom Both Maps & See City Hotspots",
+          body: "Map A (Base) and Map B (Compare) sit side by side. Clicking any state zooms both maps together so you can inspect that state's highest-volume hotspot city signs.",
+          getTarget: () => document.querySelector("#tab-panel-states > section > div.grid")
+        },
+        {
+          kicker: "STATES · DETAIL & MOVERS",
+          title: "Top 3 Employers, Professions & Year-Over-Year Shifts",
+          body: "Below the maps, inspect the selected state's Top 3 Employers, Top 3 Professions (with 10-year trend lines), plus the biggest filing gainers and drops between your chosen years.",
+          getTarget: () => document.getElementById("state-detail-card")
+        },
+        {
+          kicker: "STATES · 11-YEAR TREND",
+          title: "Annual Applications Breakdown (FY 2016–2026)",
+          body: "Hover over any year bar in the selected state's chart to inspect exact approvals vs. denials from FY 2016 through FY 2026.",
+          getTarget: () => document.querySelector("#tab-panel-states > section:nth-child(2)")
+        }
+      ],
+      cities: [
+        {
+          kicker: "CITIES · 11,936 DATASET CITIES",
+          title: "Search Any U.S. City in the Entire Dataset",
+          body: "Type any city name (like Austin, Boston, or Seattle) to highlight and zoom straight to it on the map—or use Reset / Full US View anytime to zoom back out.",
+          getTarget: () => document.querySelector("#tab-panel-cities > section:first-child > div:first-child")
+        },
+        {
+          kicker: "CITIES · ZOOMABLE GEOGRAPHY MAP",
+          title: "Scroll, Double-Click, Pinch, Drag & Click Pins",
+          body: "Use mouse wheel, double-click, or + / − buttons to zoom in cleanly (revealing full state names as you zoom), drag to pan around, and click Top 10 or searched city pins (★).",
+          getTarget: () => document.getElementById("city-bubble-map-wrap")
+        },
+        {
+          kicker: "CITIES · SECTORS & TOP EMPLOYERS",
+          title: "Professions Pie Chart & City Employer Popup",
+          body: "Filter approved filings by city and fiscal year (FY 2016–2026), then click any pie slice or NAICS sector row to open a popup of that city's Top Employers for that sector.",
+          getTarget: () => document.querySelector("#tab-panel-cities > section:nth-child(2)")
+        }
+      ],
+      employers: [
+        {
+          kicker: "EMPLOYERS · 256,333 SPONSORS",
+          title: "Search Any Sponsor & Filter by Fiscal Year",
+          body: "Search across all 256,333 employers in the USCIS dataset (or click a quick chip) and choose a fiscal year. Both filters update every metric, chart, and hub breakdown on this page.",
+          getTarget: () => document.querySelector("#tab-panel-employers > section:first-child > div:first-child")
+        },
+        {
+          kicker: "EMPLOYERS · KPIs & APPROVAL DONUT",
+          title: "Track Win Rates & Approved vs. Not Approved Split",
+          body: "Review total filings, approvals, denials, and winning rate for your chosen sponsor and year, plus the Approved vs. Not Approved donut chart rendered below.",
+          getTarget: () => document.getElementById("emp-ten-year-chart")
+        },
+        {
+          kicker: "EMPLOYERS · GEOGRAPHIC FOOTPRINT",
+          title: "Top 5 Hub Cities & Primary NAICS Sectors",
+          body: "See which U.S. cities and industry sectors account for most of that employer's H-1B filings—dynamically recalculated whenever you change the Employer or Year filter.",
+          getTarget: () => document.getElementById("emp-footprint-card")
+        }
+      ],
+      professions: [
+        {
+          kicker: "PROFESSIONS · GROWING VS. DECLINING",
+          title: "Compare Sector Growth Between Any Two Years",
+          body: "Pick From / To years, switch between Growing ↑ and Declining ↓ sectors, sort by % Change or Net Apps, toggle Total Filings vs. Approved Only, or select any NAICS profession.",
+          getTarget: () => document.querySelector("#tab-panel-professions > section:nth-child(1)")
+        },
+        {
+          kicker: "PROFESSIONS · 11-YR TRAJECTORY",
+          title: "Use Sector Filter to Compare or Isolate Industries",
+          body: "Switch Sector Filter between Top 5, All Matching Sectors, or any individual sector (indexed to 100 in your From year). Click any legend card to inspect that profession below.",
+          getTarget: () => document.querySelector("#tab-panel-professions > section:nth-child(2)")
+        },
+        {
+          kicker: "PROFESSIONS · APPROVAL RATE TREND",
+          title: "11-Year Approval Rate Line Chart",
+          body: "Inspect how approval rates (%), filing counts, and denials shifted year by year from FY 2016 to FY 2026 for the selected profession.",
+          getTarget: () => document.querySelector("#tab-panel-professions > section:nth-child(3)")
+        },
+        {
+          kicker: "PROFESSIONS · GEOGRAPHIC HOTSPOTS",
+          title: "Click Any State to Zoom In on City Signs",
+          body: "Filter by profession and year to rank top hotspot states and cities—click any state on the map to zoom in and reveal ranked hotspot city signs inside that state.",
+          getTarget: () => document.getElementById("prof-hotspots-card")
+        }
+      ]
+    };
+
+    const TOUR_TAB_NAMES = {
+      home: "HOME",
+      states: "STATES",
+      cities: "CITIES",
+      employers: "EMPLOYERS",
+      professions: "PROFESSIONS"
+    };
 
     let tourActive = false;
+    let tourTab = "home";
     let tourStepIdx = 0;
+
+    function getActiveTourSteps() {
+      return TOUR_BY_TAB[tourTab] || TOUR_BY_TAB.home;
+    }
 
     function positionTourOverlay() {
       if (!tourActive) return;
-      const step = TOUR_STEPS[tourStepIdx];
+      const steps = getActiveTourSteps();
+      const step = steps[tourStepIdx];
       const target = step && step.getTarget ? step.getTarget() : null;
       const spot = document.getElementById("tour-spotlight");
       const pop = document.getElementById("tour-popover");
@@ -4326,12 +4410,12 @@ const MACHINES = [
     }
 
     function renderTourStep() {
-      const step = TOUR_STEPS[tourStepIdx];
+      const steps = getActiveTourSteps();
+      const step = steps[tourStepIdx];
       if (!step) return endWebsiteTour();
-      const tabChanged = activeTab !== step.tab;
-      if (tabChanged) switchTab(step.tab);
 
-      document.getElementById("tour-step-badge").textContent = `STEP ${tourStepIdx + 1} / ${TOUR_STEPS.length}`;
+      const tabLabel = TOUR_TAB_NAMES[tourTab] || "TAB";
+      document.getElementById("tour-step-badge").textContent = `${tabLabel} · ${tourStepIdx + 1} / ${steps.length}`;
       document.getElementById("tour-kicker").textContent = step.kicker;
       document.getElementById("tour-title").textContent = step.title;
       document.getElementById("tour-body").textContent = step.body;
@@ -4339,11 +4423,11 @@ const MACHINES = [
       const prevBtn = document.getElementById("tour-prev-btn");
       const nextBtn = document.getElementById("tour-next-btn");
       if (prevBtn) prevBtn.disabled = tourStepIdx === 0;
-      if (nextBtn) nextBtn.textContent = tourStepIdx === TOUR_STEPS.length - 1 ? "Finish ✓" : "Next →";
+      if (nextBtn) nextBtn.textContent = tourStepIdx === steps.length - 1 ? "Done ✓" : "Next →";
 
       const dotsEl = document.getElementById("tour-dots");
       if (dotsEl) {
-        dotsEl.innerHTML = TOUR_STEPS.map((_, i) => `
+        dotsEl.innerHTML = steps.map((_, i) => `
           <button type="button" onclick="goToTourStep(${i})" aria-label="Go to tour step ${i + 1}"
             class="h-2 rounded-full cursor-pointer transition-all ${i === tourStepIdx ? 'w-5 bg-[#2F78C4]' : 'w-2 bg-[var(--border)] hover:bg-[var(--muted-foreground)]'}"></button>
         `).join("");
@@ -4354,20 +4438,19 @@ const MACHINES = [
         if (target) {
           const rect = target.getBoundingClientRect();
           const inView = rect.top >= 58 && rect.bottom <= window.innerHeight - 16;
-          if (tabChanged) {
+          if (!inView) {
             target.scrollIntoView({ behavior: "auto", block: rect.height > window.innerHeight * 0.72 ? "start" : "center" });
-          } else if (!inView) {
-            target.scrollIntoView({ behavior: "smooth", block: rect.height > window.innerHeight * 0.72 ? "start" : "center" });
           }
         }
         positionTourOverlay();
-        setTimeout(positionTourOverlay, 120);
+        setTimeout(positionTourOverlay, 80);
       });
     }
 
-    function startWebsiteTour(startIdx = 0) {
+    function startWebsiteTour() {
+      tourTab = TOUR_BY_TAB[activeTab] ? activeTab : "home";
+      tourStepIdx = 0;
       tourActive = true;
-      tourStepIdx = Math.max(0, Math.min(TOUR_STEPS.length - 1, startIdx));
       document.getElementById("tour-overlay")?.classList.remove("hidden");
       renderTourStep();
     }
@@ -4378,7 +4461,8 @@ const MACHINES = [
     }
 
     function nextTourStep() {
-      if (tourStepIdx >= TOUR_STEPS.length - 1) endWebsiteTour();
+      const steps = getActiveTourSteps();
+      if (tourStepIdx >= steps.length - 1) endWebsiteTour();
       else { tourStepIdx++; renderTourStep(); }
     }
 
@@ -4387,7 +4471,8 @@ const MACHINES = [
     }
 
     function goToTourStep(idx) {
-      tourStepIdx = Math.max(0, Math.min(TOUR_STEPS.length - 1, idx));
+      const steps = getActiveTourSteps();
+      tourStepIdx = Math.max(0, Math.min(steps.length - 1, idx));
       renderTourStep();
     }
 
